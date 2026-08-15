@@ -1,0 +1,218 @@
+
+
+
+local P=game:GetService("Players")
+local RS=game:GetService("RunService")
+local UIS=game:GetService("UserInputService")
+local TS=game:GetService("TweenService")
+local DB=game:GetService("Debris")
+local pl=P.LocalPlayer
+local pg=pl:WaitForChild("PlayerGui")
+
+local C={
+ Theme={BG=Color3.fromRGB(18,16,26),Panel=Color3.fromRGB(36,28,50),Accent=Color3.fromRGB(138,88,208),Text=Color3.fromRGB(235,235,245),Sub=Color3.fromRGB(170,160,190)},
+ Size=UDim2.new(0,760,0,460),Pos=UDim2.new(0.18,0,0.12,0),
+ WS=16,JP=50,FOV=70,InfJump=false,
+ ESP={On=false,Names=true,Dist=false,Col=Color3.fromRGB(255,120,200)}
+}
+
+local S={GUI=true,Min=false,Practice=nil,Hitboxes={},ESPs={}}
+
+local function n(c,p) local o=Instance.new(c) if p then for k,v in pairs(p) do if k=="Parent" then o.Parent=v else pcall(function() o[k]=v end) end end end return o end
+local function tw(i,pr,t) return TS:Create(i,TweenInfo.new(t or 0.18,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),pr) end
+local function hum(m) return m and m:FindFirstChildOfClass("Humanoid") end
+local function hrp(m) return m and (m:FindFirstChild("HumanoidRootPart") or m:FindFirstChild("UpperTorso") or m:FindFirstChild("Torso")) end
+local function isPlayerM(m) return P:GetPlayerFromCharacter(m)~=nil end
+
+-- UI
+local screen=n("ScreenGui",{Parent=pg,Name="MyScriptGUI",ResetOnSpawn=false})
+local w=n("Frame",{Parent=screen,Name="Window",Size=C.Size,Position=C.Pos,BackgroundColor3=C.Theme.BG,BorderSizePixel=0})
+n("UICorner",{Parent=w,CornerRadius=UDim.new(0,12)}) n("UIStroke",{Parent=w,Color=C.Theme.Panel,Thickness=1,Transparency=0.6})
+local top=n("Frame",{Parent=w,Size=UDim2.new(1,0,0,36),BackgroundTransparency=1})
+n("TextLabel",{Parent=top,Text="My Roblox Script",Font=Enum.Font.GothamBold,TextSize=16,TextColor3=C.Theme.Text,BackgroundTransparency=1,Position=UDim2.new(0,12,0,6),Size=UDim2.new(0.6,0,1,0),TextXAlignment=Enum.TextXAlignment.Left})
+local close=n("TextButton",{Parent=top,Text="✕",Size=UDim2.new(0,36,0,28),Position=UDim2.new(1,-44,0,4),BackgroundColor3=C.Theme.Panel,Font=Enum.Font.GothamBold,TextSize=18,TextColor3=C.Theme.Text})
+n("UICorner",{Parent=close,CornerRadius=UDim.new(0,8)})
+local mini=n("TextButton",{Parent=top,Text="—",Size=UDim2.new(0,36,0,28),Position=UDim2.new(1,-88,0,4),BackgroundColor3=C.Theme.Panel,Font=Enum.Font.GothamBold,TextSize=18,TextColor3=C.Theme.Text})
+n("UICorner",{Parent=mini,CornerRadius=UDim.new(0,8)})
+
+local nav=n("Frame",{Parent=w,Size=UDim2.new(0,160,1,-36),Position=UDim2.new(0,0,0,36),BackgroundColor3=C.Theme.Panel})
+n("UICorner",{Parent=nav,CornerRadius=UDim.new(0,12)}) n("UIListLayout",{Parent=nav,Padding=UDim.new(0,8)}) n("UIPadding",{Parent=nav,PaddingLeft=UDim.new(0,10),PaddingTop=UDim.new(0,10)})
+local content=n("Frame",{Parent=w,Size=UDim2.new(1,-160,1,-36),Position=UDim2.new(0,160,0,36),BackgroundTransparency=1})
+local pages=n("Folder",{Parent=content,Name="Pages"})
+
+local TAB={"Main","Combat","Visuals"}
+local btns={},pd={}
+
+local function makePage(name)
+ local p=n("Frame",{Parent=pages,Name=name.."Page",Size=UDim2.new(1,-16,1,-16),Position=UDim2.new(0,8,0,8),BackgroundTransparency=1,Visible=false})
+ local s=n("ScrollingFrame",{Parent=p,Name="Scroll",Size=UDim2.new(1,0,1,0),CanvasSize=UDim2.new(0,0,0,0),ScrollBarThickness=8,BackgroundTransparency=1})
+ n("UIListLayout",{Parent=s,Padding=UDim.new(0,8)}) n("UIPadding",{Parent=s,PaddingLeft=UDim.new(0,6),PaddingTop=UDim.new(0,6),PaddingRight=UDim.new(0,6),PaddingBottom=UDim.new(0,12)})
+ return p,s
+end
+local function row(s,h)
+ h=h or 44
+ local f=n("Frame",{Parent=s,Size=UDim2.new(1,0,0,h),BackgroundColor3=Color3.fromRGB(36,28,44)})
+ n("UICorner",{Parent=f,CornerRadius=UDim.new(0,8)}) n("UIStroke",{Parent=f,Color=C.Theme.Panel,Thickness=1,Transparency=0.7})
+ local l=n("TextLabel",{Parent=f,Text="Label",Size=UDim2.new(0.45,-12,1,0),Position=UDim2.new(0,12,0,0),BackgroundTransparency=1,TextColor3=C.Theme.Text,Font=Enum.Font.Gotham,TextSize=14,TextXAlignment=Enum.TextXAlignment.Left})
+ local r=n("Frame",{Parent=f,Size=UDim2.new(0.55,-12,1,0),Position=UDim2.new(0.45,12,0,0),BackgroundTransparency=1})
+ return f,l,r
+end
+
+for _,t in ipairs(TAB) do
+ local b=n("TextButton",{Parent=nav,Text=t,Size=UDim2.new(1,-20,0,36),BackgroundColor3=Color3.fromRGB(36,29,50),Font=Enum.Font.Gotham,TextSize=14,TextColor3=C.Theme.Text})
+ n("UICorner",{Parent=b,CornerRadius=UDim.new(0,8)})
+ btns[t]=b
+ local p,s=makePage(t)
+ pd[t]={Page=p,Scroll=s}
+end
+
+local active="Main"
+local function setActive(nm)
+ for k,v in pairs(btns) do v.BackgroundColor3=(k==nm) and C.Theme.Accent or Color3.fromRGB(36,29,50); v.TextColor3=(k==nm) and Color3.new(1,1,1) or C.Theme.Text end
+ for k,v in pairs(pd) do v.Page.Visible = (k==nm) end
+ active=nm
+end
+setActive(active)
+
+-- drag
+do
+ local drag,ds,sp,di
+ top.InputBegan:Connect(function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 then drag=true; ds=i.Position; sp=w.Position; i.Changed:Connect(function() if i.UserInputState==Enum.UserInputState.End then drag=false end end) end end)
+ top.InputChanged:Connect(function(i) if i.UserInputType==Enum.UserInputType.MouseMovement then di=i end end)
+ UIS.InputChanged:Connect(function(i) if drag and i==di then local d=i.Position-ds; w.Position=UDim2.new(sp.X.Scale,sp.X.Offset+d.X,sp.Y.Scale,sp.Y.Offset+d.Y) end end)
+end
+
+close.MouseButton1Click:Connect(function() screen.Enabled=false; S.GUI=false end)
+mini.MouseButton1Click:Connect(function() S.Min=not S.Min if S.Min then tw(w,{Size=UDim2.new(0,420,0,48)},0.22):Play(); delay(0.24,function() nav.Visible=false; content.Visible=false end) else nav.Visible=true; content.Visible=true; tw(w,{Size=C.Size},0.22):Play() end end)
+
+local function updateCanvas(s)
+ local list=s:FindFirstChildOfClass("UIListLayout"); if not list then return end
+ local tot=0
+ for _,c in ipairs(s:GetChildren()) do if c:IsA("Frame") then tot=tot + c.Size.Y.Offset + list.Padding.Offset end end
+ s.CanvasSize=UDim2.new(0,0,0,math.max(tot+8,s.AbsoluteSize.Y))
+end
+
+-- MAIN
+do
+ local s=pd["Main"].Scroll
+ local _,l1,r1=row(s); l1.Text="WalkSpeed"; local ws=n("TextBox",{Parent=r1,Size=UDim2.new(0,120,0,28),Position=UDim2.new(1,-120,0.5,-14),Text=tostring(C.WS),Font=Enum.Font.Gotham,TextSize=14,BackgroundColor3=Color3.fromRGB(42,36,58)}); n("UICorner",{Parent=ws,CornerRadius=UDim.new(0,6)})
+ ws.FocusLost:Connect(function() local v=tonumber(ws.Text) if v and v>0 and v<500 then C.WS=v; if hum(pl.Character) then pcall(function() hum(pl.Character).WalkSpeed=v end) end else ws.Text=tostring(C.WS) end end)
+
+ local _,l2,r2=row(s); l2.Text="JumpPower"; local jp=n("TextBox",{Parent=r2,Size=UDim2.new(0,120,0,28),Position=UDim2.new(1,-120,0.5,-14),Text=tostring(C.JP),Font=Enum.Font.Gotham,TextSize=14,BackgroundColor3=Color3.fromRGB(42,36,58)}); n("UICorner",{Parent=jp,CornerRadius=UDim.new(0,6)})
+ jp.FocusLost:Connect(function() local v=tonumber(jp.Text) if v and v>0 and v<500 then C.JP=v; if hum(pl.Character) then pcall(function() hum(pl.Character).JumpPower=v end) end else jp.Text=tostring(C.JP) end end)
+
+ local _,l3,r3=row(s); l3.Text="FieldOfView"; local fov=n("TextBox",{Parent=r3,Size=UDim2.new(0,120,0,28),Position=UDim2.new(1,-.5,-14),Text=tostring(C.FOV),BackgroundColor3=Color3.fromRGB(42,36,58)}); n("UICorner",{Parent=fov,CornerRadius=UDim.new(0,6)})
+ fov.FocusLost:Connect(function() local v=tonumber(fov.Text) if v and v>=10 and v<=120 then C.FOV=v; pcall(function() workspace.CurrentCamera.FieldOfView=v end) else fov.Text=tostring(C.OV) end end)
+
+ local _,l4,r4=row(s); l4.Text="InfiniteJump"; local ij=n("TextButton",{Parent=r4,Size=UDim2.new(0,120,0,28Position=UDim2.new(1,-120,0.5,-14),Text=C.InfJump and "On" or "Off",BackgroundColor3=C.Theme.Accent,Font=Enum.Font.GothamBold,TextSize=14}); n("UICorner",{Parent=ij,CornerRadius=UDim.new(0,8)})
+ ij.MouseButton1Click:Connect(function() C.InfJump=not C.InfJump; ij.Text=C.InfJump and "On" or "Off" end)
+ UIS.JumpRequest:Connect(function() if C.InfJump and hum(pl.Character) then hum(pl.Character):ChangeState(Enum.HumanoidStateType.Jumping) end end)
+
+ local _,l5,r5=row(s); l5.Text="Reset Character"; local rb=n("TextButton",{Parent=r5,Text="Reset",Size=UDim2.new(0,120,0,30),Position=UDim2.new(1,-120,0.5,-15),BackgroundColor3=Color3.fromRGB(180,60,90),Font=Enum.Font.GothamBold}); n("UICorner",{Parent=rb,CornerRadius=UDim.new(0,8)})
+ rb.MouseButton1Click:Connect(function() if hum(pl.Character) then pcall(function() hum(pl.Character).Health=0 end) else pl:LoadCharacter() end end)
+
+ updateCanvas(s)
+end
+-- COMBAT
+do
+ local s=pd["Combat"].Scroll
+
+ local _,l1,r1=row(s,64); l1.Text="Practice Target"; local sp=n("TextButton",{Parent=r1,Text="Spawn Target",Size=UDim2.new(0,140,0,36),Position=UDim2.new(1,-140,0.5,-18),BackgroundColor3=C.Theme.Accent}); n("UICorner",{Parent=sp,CornerRadius=UDim.new(0,8)})
+ sp.MouseButton1Click:Connect(function()
+  if S.Practice and S.Practice.Parent then S.Practice:Destroy(); S.Practice=nil end
+  local my=hrp(pl.Character)
+  local base=(my and my.CFrame*CFrame.new(0,0,-10)) or CFrame.new(0,5,0)
+  local m=Instance.new("Model"); m.Name="PracticeTarget_Local"
+  local p=n("Part",{Parent=m,Size=Vector3.new(2,5,1),Anchored=true,CFrame=base+Vector3.new(0,-2.5,0),BrickColor=BrickColor.new("Really red")})
+  local h=Instance.new("Humanoid",m); h.MaxHealth=200; h.Health=200
+  m.PrimaryPart=p; m.Parent=workspace; S.Practice=m
+ end)
+
+ local _,l2,r2=row(s); l2.Text="Hitbox Visualization"; local hb=n("TextButton",{Parent=r2,Text="Toggle",Size=UDim2.new(0,120,0,28),Position=UDim2.new(1,-120,0.5,-14),BackgroundColor3=C.Theme.Panel}); n("UICorner",{Parent=hb,CornerRadius=UDim.new(0,8)})
+ hb.MouseButton1Click:Connect(function()
+  if next(S.Hitboxes) then for _,a in pairs(S.Hitboxes) do pcall(function() a:Destroy() end) end S.Hitboxes={} hb.Text="Off" return end
+  hb.Text="On"
+  for _,m in ipairs(workspace:GetDescendants()) do
+   if m:IsA("Model") and m.PrimaryPart and hum(m) and not isPlayerM(m) then
+    local box=Instance.new("BoxHandleAdornment"); box.Adornee=m.PrimaryPart; box.Size=m:GetExtentsSize()+Vector3.new(0.2,0.2,0.2); box.AlwaysOnTop=true; box.Transparency=0.65; box.Color=Color3.fromRGB(255,80,80); box.Parent=workspace; S.Hitboxes[m]=box
+   end
+  end
+ end)
+
+ local _,l3,r3=row(s); l3.Text="Attack Range (local)"; local rb=n("TextBox",{Parent=r3,Text="6",Size=UDim2.new(0,120,0,28),Position=UDim2.new(1,-120,0.5,-14),BackgroundColor3=Color3.fromRGB(42,36,58)}); n("UICorner",{Parent=rb,CornerRadius=UDim.new(0,6)})
+ local _,l4,r4=row(s); l4.Text="Test Attack (local)"; local at=n("TextButton",{Parent=r4,Text="Attack Target",Size=UDim2.new(0,140,0,34),Position=UDim2.new(1,-140,0.5,-17),BackgroundColor3=C.Theme.Accent}); n("UICorner",{Parent=at,CornerRadius=UDim.new(0,8)})
+
+ local function hitVis(mdl)
+  if not mdl or not mdl.PrimaryPart then return end
+  local p=n("Part",{Anchored=true,CanCollide=false,Size=Vector3.new(1,1,1),CFrame=mdl.PrimaryPart.CFrame*CFrame.new(0,2,0),BrickColor=BrickColor.new("Bright yellow"),Parent=workspace})
+  DB:AddItem(p,0.45); tw(p,{Size=Vector3.new(3,3,3),Transparency=1},0.45):Play()
+ end
+
+ at.MouseButton1Click:Connect(function()
+  if S.Practice then hitVis(S.Practice); return end
+  local my=hrp(pl.Character); if not my then return end
+  local nearest,minD=nil,math.huge
+  for _,m in ipairs(workspace:GetDescendants()) do if m:IsA("Model") and m.PrimaryPart and hum(m) and not isPlayerM(m) then local d=(m.PrimaryPart.Position-my.Position).Magnitude if d<minD then minD=d; nearest=m end end end
+  local range=tonumber(rb.Text) or 6
+  if nearest and minD<=range then hitVis(nearest) end
+ end)
+
+ updateCanvas(s)
+end
+
+-- VISUALS
+do
+ local s=pd["Visuals"].Scroll
+ local _,l1,r1=row(s); l1.Text="ESP"; local esbtn=n("TextButton",{Parent=r1,Text=C.ESP.On and "On" or "Off",Size=UDim2.new(0,120,0,28),Position=UDim2.new(1,-120,0.5,-14)}); n("UICorner",{Parent=esbtn,CornerRadius=UDim.new(0,8)})
+ esbtn.MouseButton1Click:Connect(function() C.ESP.On = not C.ESP.On; esbtn.Text = C.ESP.On and "On" or "Off"; if not C.ESP.On then for _,h in pairs(S.ESPs) do pcall(function() h:Destroy() end) end S.ESPs={} end end)
+
+ local _,l2,r2=row(s); l2.Text="Show Names"; local nmBtn=n("TextButton",{Parent=r2,Text=C.ESP.Names and "On" or "Off",Size=UDim2.new(0,120,0,28),Position=UDim2.new(1,-120,0.5,-14)}); n("UICorner",{Parent=nmBtn,CornerRadius=UDim.new(0,8)})
+ nmBtn.MouseButton1Click:Connect(function() C.ESP.Names = not C.ESP.Names; nmBtn.Text = C.ESP.Names and "On" or "Off" end)
+
+ local _,l3,r3=row(s); l3.Text="Show Distance"; local dBtn=n("TextButton",{Parent=r3,Text=C.ESP.Dist and "On" or "Off",Size=UDim2.new(0,120,0,28),Position=UDim2.new(1,-120,0.5,-14)}); n("UICorner",{Parent=dBtn,CornerRadius=UDim.new(0,8)})
+ dBtn.MouseButton1Click:Connect(function() C.ESP.Dist = not C.ESP.Dist; dBtn.Text = C.ESP.Dist and "On" or "Off" end)
+
+ local function ensure(m)
+  if not m or not m.PrimaryPart then return end
+  if C.ESP.On and not S.ESPs[m] then local h=n("Highlight",{Parent=workspace}); h.Adornee=m; h.FillTransparency=0.9; h.OutlineColor=C.ESP.Col; h.Enabled=true; S.ESPs[m]=h end
+  if C.ESP.Names then if not m:FindFirstChild("ClientNameDisplay") then local b=n("BillboardGui",{Parent=m,Name="ClientNameDisplay",Adornee=m.PrimaryPart,Size=UDim2.new(0,140,0,28),AlwaysOnTop=true}); n("TextLabel",{Parent=b,Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,Font=Enum.Font.GothamBold,TextSize=14,TextColor3=C.Theme.Text,Text=m.Name}) end else local g=m:FindFirstChild("ClientNameDisplay"); if g then pcall(function() g:Destroy() end) end end
+  if C.ESP.Dist then local r=hrp(pl.Character) if r then local d=(m.PrimaryPart.Position-r.Position).Magnitude; local g=m:FindFirstChild("ClientDistance"); if not g then local b=n("BillboardGui",{Parent=m,Name="ClientDistance",Adornee=m.PrimaryPart,Size=UDim2.new(0,100,0,20),AlwaysOnTop=true}); n("TextLabel",{Parent=b,Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,Font=Enum.Font.Gotham,TextSize=12,TextColor3=C.Theme.Sub,Text=string.format("%.1f studs",d)}) else local t=g:FindFirstChildOfClass("TextLabel"); if t then t.Text=string.format("%.1f studs",d) end end end else local g=m:FindFirstChild("ClientDistance"); if g then pcall(function() g:Destroy() end) end end
+  if isPlayerM(m) then local plr=P:GetPlayerFromCharacter(m); local rt=nil if plr and plr.Team then rt=plr.Team.Name end local rv=m:FindFirstChild("Role") if rv and rv:IsA("StringValue") then rt=rv.Value end local ex=m:FindFirstChild("ClientRole") if rt and rt~="" then if not ex then local b=n("BillboardGui",{Parent=m,Name="ClientRole",Adornee=m.PrimaryPart,Size=UDim2.new(0,120,0,20),AlwaysOnTop=true,ExtentsOffset=Vector3.new(0,-1.5,0)}); n("TextLabel",{Parent=b,Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,Font=Enum.Font.Gotham,TextSize=12,TextColor3=Color3.fromRGB(200,200,255),Text="["..rt.."]"}) else local t=ex:FindFirstChildOfClass("TextLabel"); if t then t.Text="["..rt.."]" end end else if ex then pcall(function() ex:Destroy() end) end end
+ end
+
+ spawn(function()
+  while screen.Parent and S.GUI do
+   if C.ESP.On then
+    for _,m in ipairs(workspace:GetDescendants()) do if m:IsA("Model") and m.PrimaryPart and hum(m) then ensure(m) end end
+    for m,h in pairs(S.ESPs) do if not (m and m.Parent) then pcall(function() h:Destroy() end); S.ESPs[m]=nil end end
+   else
+    for m,h in pairs(S.ESPs) do pcall(function() h:Destroy() end) end S.ESPs={}
+    for _,m in ipairs(workspace:GetDescendants()) do local a=m:FindFirstChild("ClientNameDisplay"); if a then pcall(function() a:Destroy() end) end local b=m:FindFirstChild("ClientDistance"); if b then pcall(function() b:Destroy() end) end local c=m:FindFirstChild("ClientRole"); if c then pcall(function() c:Destroy() end) end end
+   end
+   wait(0.9)
+  end
+ end)
+
+ updateCanvas(s)
+end
+
+-- nav clicks
+for nm,b in pairs(btns) do b.MouseButton1Click:Connect(function() setActive(nm) end) end
+
+-- apply character settings
+local function applyChar(c)
+ if hum(c) then pcall(function() hum(c).WalkSpeed=C.WS; hum(c).JumpPower=C.JP end) end
+ pcall(function() workspace.CurrentCamera.FieldOfView=C.FOV end)
+end
+pl.CharacterAdded:Connect(function(ch) wait(0.1); applyChar(ch) end)
+if pl.Character then applyChar(pl.Character) end
+
+-- keep canvases updated
+spawn(function() while screen.Parent and S.GUI do for _,v in pairs(pd) do pcall(function() updateCanvas(v.Scroll) end) end wait(0.6) end end)
+
+-- shortcuts
+UIS.InputBegan:Connect(function(i,gp) if gp then return end if i.KeyCode==Enum.KeyCode.RightShift then S.GUI=not S.GUI; screen.Enabled=S.GUI end if i.KeyCode==Enum.KeyCode.RightControl then if hum(pl.Character) then pcall(function() hum(pl.Character).Health=0 end) end end end)
+
+-- cleanup
+script.AncestryChanged:Connect(function() if not script:IsDescendantOf(game) then pcall(function() screen:Destroy() end) end end)
+
